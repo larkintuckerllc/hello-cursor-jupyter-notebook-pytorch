@@ -8,7 +8,7 @@
 #       format_version: '1.3'
 #       jupytext_version: 1.17.1
 #   kernelspec:
-#     display_name: hello-cursor-jupyter-notebook-pytorch
+#     display_name: Hello Cursor
 #     language: python
 #     name: hello-cursor-jupyter-notebook-pytorch
 # ---
@@ -17,38 +17,40 @@
 # # imports
 
 # %%
-import torch
 import pandas as pd
+import s3fs # s3fs is implicitly used by pandas for s3 paths
+import torch
 from torch.utils.data import Dataset, DataLoader
 
 # %% [markdown]
 # # constants
 
 # %%
+BUCKET_NAME = "hello-kubeflow"
 BATCH_SIZE = 10
-CSV_FILE = '../data/mpg-pounds.csv'
 EPOCHS = 100
 LEARNING_RATE = 0.05
 MODEL_PATH = '../models/linear-regression.pth'
+OBJECT_PATH = "linear-regression/mpg-pounds.csv"
 
 # %% [markdown]
 # # fetch
 
 
 # %%
-class CustomDataset(Dataset):
-    def __init__(self, csv_file):
-        df = pd.read_csv(csv_file)
+class CustomDataset(Dataset):    
+    def __init__(self, bucket_name, object_path):
+        df = pd.read_csv(f"s3://{bucket_name}/{object_path}")
         self.pounds = torch.tensor(df["pounds"].values, dtype=torch.float32)
         self.mpg = torch.tensor(df["mpg"].values, dtype=torch.float32)
-        
+    
     def __len__(self):
         return self.pounds.shape[0]
     
     def __getitem__(self, idx):
         return self.pounds[idx].view(-1, 1), self.mpg[idx].view(-1, 1)
-
-dataset = CustomDataset(CSV_FILE)
+    
+dataset = CustomDataset(BUCKET_NAME, OBJECT_PATH)
 dataloader = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True)
 
 print(f"Dataset size: {len(dataset)}")
